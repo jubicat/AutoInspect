@@ -1,24 +1,80 @@
 # AutoInspect
-Gultaj Seyid · Columbia University · Deep Learning for Computer Vision
+**Vehicle damage segmentation with a ResNet34 U-Net**  
+Gultaj Seyid · Deep Learning for Computer Vision · Columbia University
 
-How do input resolution and auxiliary boundary supervision affect binary vehicle damage segmentation? The model learns the union of six CarDD damage labels. It does not distinguish car parts, diagnose severity or estimate repair costs.
+How much do higher resolution and explicit boundary supervision help a model outline vehicle damage? I trained six configurations on CarDD and built a [Streamlit demo](app.py) that overlays the predicted mask on a vehicle photo.
 
-## Local demonstration
-Use Python 3.12. Put the Kaggle output AutoInspect_Advanced.zip next to app.py without extracting it, or put D_best.pth, E_best.pth and F_best.pth there instead. The notebook below generates these files. Keep the model.py supplied here. Open a terminal in this directory.
+**Higher resolution produced the clearest gain.** Increasing the input from 256 to 512 pixels improved mean test IoU by 3.00 percentage points under matched training settings. For the 46 images where annotated damage covered less than 5% of the frame, the observed gain was 8.08 points. Adding boundary supervision at 512 pixels produced a smaller, uncertain change.
 
-    python3.12 -m venv .venv
-    source .venv/bin/activate
-    python -m pip install -r requirements.txt
-    python -m streamlit run app.py --server.address localhost
+[Training notebook](AutoInspect.ipynb) · [Network](model.py) · [Run the demo](#run-the-demo) · [Test results](test_summary.csv)
 
-Select a permitted vehicle image. Compare all three models at threshold 0.50 and switch between E and F to see the overlays. The slider only affects the preview. E is the default because it has the highest validation IoU. The app uses CPU and loads the three trained state dictionaries locally. Inputs are resized to 256 for D or 512 for E/F. The latter logits are bilinearly resized to 256 before thresholding, matching evaluation. The overlay is resized to the uploaded image for display.
+![Mean test IoU by annotated damage coverage for configurations D, E and F](area_analysis.png)
 
-## Reproduction
-Run AutoInspect.ipynb in a clean Kaggle GPU session with Internet enabled and [CarDD](https://www.kaggle.com/datasets/issamjebnouni/cardd) attached. Respect the [original data terms](https://cardd-ustc.github.io/). The notebook uses Kaggle packages and installs pycocotools if missing. Local requirements are for the demo. The initial eight-epoch setting controls A–C only. Keep all cells in order and allow at least 5 GiB of temporary disk for the 512 cache plus space for weights. Save all exported ZIPs before ending the session. The public notebook omits execution outputs and private images. Do not commit weights, archives or dataset files.
+## What the model learns
 
-A uses BCE, B adds soft Dice, and C adds auxiliary boundary supervision. The second study uses twenty epochs, additional augmentation, separate learning rates, gradient clipping and cosine scheduling. D and E compare 256 and 512 inputs under this recipe. F adds a 17-parameter boundary head to E. Comparing B to D cannot isolate the effect of training duration.
+The network predicts one binary mask per photo by combining the six CarDD damage categories. All encoder layers are fine-tuned. Each decoder block upsamples its input and concatenates the matching encoder features.
 
-## Results
-The fixed split contains 2,816 training, 810 validation and 374 test images. Validation mean IoU selects the epoch. All scores are per-image means at 256 pixels with threshold 0.5. Boundary F1 measures the final mask with a two-pixel square tolerance. D–F reached their best validation IoU at epoch 19. E improved test IoU over D by 3.00 percentage points (paired bootstrap 95% interval 1.65 to 4.32). F exceeded E by 0.32 points (−0.56 to 1.22). Single-seed intervals describe image sampling only. Initial test results informed the follow-up design, so D–F are exploratory.
+```mermaid
+flowchart TD
+    A[RGB image] --> B[ResNet34 encoder]
+    B --> C[U-Net decoder with skip connections]
+    C --> D[Damage logits]
+    C --> E[Auxiliary boundary logits in C and F]
+    D --> F[Damage loss]
+    E --> G[Boundary loss]
+    F --> H[Training objective]
+    G --> H
+    D --> I[Thresholded damage mask]
+```
 
-The D–F test aggregates, coverage groups and paired intervals were transcribed programmatically from notebook output at displayed precision. Image-level validation scores and histories come from the training exports. Grouping uses ground-truth union area relative to the entire image. The groups do not measure physical damage size. The original notebook regenerates per-image test CSVs in AutoInspect_Final.zip.
+For C and F, a 1×1 convolution adds 17 trainable parameters. Its target is the difference between a 3×3 dilation and erosion of the ground-truth mask. The auxiliary loss is 0.3 times the sum of binary cross-entropy and soft Dice loss on this boundary. At inference, only the damage logits determine the mask.
+
+## Test results
+
+Scores are mean per-image percentages on 374 test images. The checkpoint for each run maximized validation IoU. All predictions use a 256×256 evaluation grid and a probability threshold of 0.50. For 512-pixel inputs, logits are resized before thresholding.
+
+| Run | Input | Objective | IoU | Dice | Precision | Recall | Boundary F1 |
+|---|---|---|---:|---:|---:|---:|---:|
+| A | 256 | BCE | 60.22 | 71.28 | 71.44 | 76.96 | 40.46 |
+| B | 256 | BCE + Dice | 62.83 | 73.54 | 73.49 | 80.28 | 45.55 |
+| C | 256 | B + boundary | 60.83 | 71.98 | 68.82 | 83.56 | 44.60 |
+| D | 256 | BCE + Dice | 68.40 | 78.55 | 78.36 | 83.20 | 55.20 |
+| E | 512 | BCE + Dice | 71.41 | 81.22 | **81.10** | 84.94 | 59.73 |
+| F | 512 | E + boundary | **71.73** | **81.34** | 80.98 | **85.82** | **60.23** |
+
+A–C ran for eight epochs. D–F ran for twenty with stronger augmentation, differential learning rates, gradient clipping and cosine scheduling. Compare D with E to study resolution and E with F to study the auxiliary head. Several settings changed between B and D.
+
+| Comparison | Mean IoU difference | Paired 95% bootstrap interval |
+|---|---:|---:|
+| E minus D | +3.00 pp | +1.65 to +4.32 pp |
+| F minus E | +0.32 pp | −0.56 to +1.22 pp |
+
+The [bootstrap intervals](paired_bootstrap.csv) describe variation across images for one training seed. The interval for F minus E includes zero. E is the demo default because it had the highest [validation IoU](advanced_summary.csv). The initial test results informed the follow-up experiments, so the D–F comparisons are exploratory.
+
+## Run the demo
+
+Use Python 3.12 or 3.13. The demo runs locally on CPU. Obtain the weights by following [Reproduce training](#reproduce-training) or use an existing Kaggle export. Place **AutoInspect_Advanced.zip** beside app.py without extracting it. Alternatively, put D_best.pth, E_best.pth and F_best.pth directly beside app.py. Weights are excluded from Git.
+
+```bash
+git clone https://github.com/jubicat/AutoInspect.git
+cd AutoInspect
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m streamlit run app.py --server.address localhost
+```
+
+Upload a JPG, PNG or WebP photo. Leave the threshold at 0.50 for comparison with the reported protocol. Switch between E and F to inspect the overlay, or compare the three binary masks. The slider affects only the current preview. Download the overlay or the mask from the inspection tab.
+
+## Reproduce training
+
+1. Import [AutoInspect.ipynb](AutoInspect.ipynb) into a fresh Kaggle session. Attach [CarDD](https://www.kaggle.com/datasets/issamjebnouni/cardd) and review the [original dataset terms](https://cardd-ustc.github.io/).
+2. Enable Internet for pretrained weights and a CUDA GPU. Allow at least 5 GiB of temporary space for the 512-pixel cache plus room for checkpoints.
+3. Run the cells in order. The notebook checks 2,816 training, 810 validation and 374 test images. Keep image previews private.
+4. Download AutoInspect_results.zip for A–C, AutoInspect_Advanced.zip for the D–F demo weights, and AutoInspect_Final.zip for the D–F weights and per-image test scores.
+
+The notebook uses the Kaggle environment. The local requirements file covers the demo. D–F test tables in this repository preserve the displayed notebook precision.
+
+## Limitations
+
+[Coverage groups](coverage.csv) measure the fraction of the image inside the annotated mask. Camera framing affects this fraction. It does not measure physical damage severity. The dataset contains annotated damage in every image, so the evaluation does not establish the false-positive rate on undamaged cars. The demo cannot estimate repair costs or determine vehicle safety.
