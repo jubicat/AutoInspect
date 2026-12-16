@@ -53,11 +53,17 @@ The [bootstrap intervals](paired_bootstrap.csv) describe variation across images
 
 ## Run the demo
 
-Use Python 3.12 or 3.13. The demo runs locally on CPU. Obtain the weights by following [Reproduce training](#reproduce-training) or use an existing Kaggle export. Place **AutoInspect_Advanced.zip** beside app.py without extracting it. Alternatively, put D_best.pth, E_best.pth and F_best.pth directly beside app.py. Weights are excluded from Git.
+Use Python 3.12 or 3.13. The demo runs locally on CPU.
+
+**1. Download the weights.** Download [AutoInspect_Advanced.zip](https://github.com/jubicat/AutoInspect/releases/download/v1.0/AutoInspect_Advanced.zip) (about 254 MB) from the [Releases page](https://github.com/jubicat/AutoInspect/releases/tag/v1.0). It contains the D, E and F checkpoints. Place it beside app.py **without extracting it**. Alternatively, put D_best.pth, E_best.pth and F_best.pth directly beside app.py. Weights are excluded from Git. To regenerate them yourself, follow [Reproduce training](#reproduce-training).
+
+**2. Install and run.**
 
 ```bash
 git clone https://github.com/jubicat/AutoInspect.git
 cd AutoInspect
+# download AutoInspect_Advanced.zip into this folder (see step 1), for example:
+curl -L -O https://github.com/jubicat/AutoInspect/releases/download/v1.0/AutoInspect_Advanced.zip
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
