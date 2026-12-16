@@ -1,0 +1,16 @@
+Comparison,Metric,Difference,CI_low,CI_high,Excludes_zero
+E−D,IoU,0.03,0.0165,0.0432,True
+E−D,Dice,0.0266,0.0147,0.0387,True
+E−D,BoundaryF1,0.0453,0.0318,0.0594,True
+E−D,Precision,0.0274,0.0138,0.0409,True
+E−D,Recall,0.0174,0.0032,0.0321,True
+F−E,IoU,0.0032,-0.0056,0.0122,False
+F−E,Dice,0.0013,-0.0068,0.0095,False
+F−E,BoundaryF1,0.005,-0.0051,0.0154,False
+F−E,Precision,-0.0012,-0.0103,0.0078,False
+F−E,Recall,0.0088,-0.0002,0.0183,False
+F−D,IoU,0.0333,0.0211,0.0458,True
+F−D,Dice,0.0279,0.0168,0.0397,True
+F−D,BoundaryF1,0.0503,0.0362,0.0645,True
+F−D,Precision,0.0262,0.0129,0.0402,True
+F−D,Recall,0.0262,0.0139,0.0391,True

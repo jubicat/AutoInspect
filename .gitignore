@@ -1,0 +1,9 @@
+*.zip
+*.pth
+*.pt
+*.jpg
+*.jpeg
+private*
+.venv/
+__pycache__/
+.DS_Store
