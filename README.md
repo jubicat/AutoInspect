@@ -6,9 +6,9 @@ How much do higher resolution and explicit boundary supervision help a model out
 
 **Higher resolution produced the clearest gain.** Increasing the input from 256 to 512 pixels improved mean test IoU by 3.00 percentage points under matched training settings. For the 46 images where annotated damage covered less than 5% of the frame, the observed gain was 8.08 points. Adding boundary supervision at 512 pixels produced a smaller, uncertain change.
 
-[Training notebook](AutoInspect.ipynb) · [Network](model.py) · [Run the demo](#run-the-demo) · [Test results](test_summary.csv)
+[Training notebook](notebooks/AutoInspect.ipynb) · [Network](src/model.py) · [Run the demo](#run-the-demo) · [Test results](results/metrics/test_summary.csv)
 
-![Mean test IoU by annotated damage coverage for configurations D, E and F](area_analysis.png)
+![Mean test IoU by annotated damage coverage for configurations D, E and F](results/figures/area_analysis.png)
 
 ## What the model learns
 
@@ -49,7 +49,7 @@ A–C ran for eight epochs. D–F ran for twenty with stronger augmentation, dif
 | E minus D | +3.00 pp | +1.65 to +4.32 pp |
 | F minus E | +0.32 pp | −0.56 to +1.22 pp |
 
-The [bootstrap intervals](paired_bootstrap.csv) describe variation across images for one training seed. The interval for F minus E includes zero. E is the demo default because it had the highest [validation IoU](advanced_summary.csv). The initial test results informed the follow-up experiments, so the D–F comparisons are exploratory.
+The [bootstrap intervals](results/metrics/paired_bootstrap.csv) describe variation across images for one training seed. The interval for F minus E includes zero. E is the demo default because it had the highest [validation IoU](results/metrics/advanced_summary.csv). The initial test results informed the follow-up experiments, so the D–F comparisons are exploratory.
 
 ## Run the demo
 
@@ -74,7 +74,7 @@ Upload a JPG, PNG or WebP photo. Leave the threshold at 0.50 for comparison with
 
 ## Reproduce training
 
-1. Import [AutoInspect.ipynb](AutoInspect.ipynb) into a fresh Kaggle session. Attach [CarDD](https://www.kaggle.com/datasets/issamjebnouni/cardd) and review the [original dataset terms](https://cardd-ustc.github.io/).
+1. Import [AutoInspect.ipynb](notebooks/AutoInspect.ipynb) into a fresh Kaggle session. Attach [CarDD](https://www.kaggle.com/datasets/issamjebnouni/cardd) and review the [original dataset terms](https://cardd-ustc.github.io/).
 2. Enable Internet for pretrained weights and a CUDA GPU. Allow at least 5 GiB of temporary space for the 512-pixel cache plus room for checkpoints.
 3. Run the cells in order. The notebook checks 2,816 training, 810 validation and 374 test images. Keep image previews private.
 4. Download AutoInspect_results.zip for A–C, AutoInspect_Advanced.zip for the D–F demo weights, and AutoInspect_Final.zip for the D–F weights and per-image test scores.
@@ -83,4 +83,4 @@ The notebook uses the Kaggle environment. The local requirements file covers the
 
 ## Limitations
 
-[Coverage groups](coverage.csv) measure the fraction of the image inside the annotated mask. Camera framing affects this fraction. It does not measure physical damage severity. The dataset contains annotated damage in every image, so the evaluation does not establish the false-positive rate on undamaged cars. The demo cannot estimate repair costs or determine vehicle safety.
+[Coverage groups](results/metrics/coverage.csv) measure the fraction of the image inside the annotated mask. Camera framing affects this fraction. It does not measure physical damage severity. The dataset contains annotated damage in every image, so the evaluation does not establish the false-positive rate on undamaged cars. The demo cannot estimate repair costs or determine vehicle safety.

@@ -3,7 +3,7 @@ import streamlit as st
 from PIL import Image, ImageOps
 import numpy as np
 import pandas as pd
-from inference import ROOT,load_model,predict,overlay
+from src.inference import ROOT,load_model,predict,overlay
 st.set_page_config(page_title='AutoInspect',layout='wide')
 st.markdown("""
 <style>
@@ -115,13 +115,13 @@ with inspect:
 with report:
     st.subheader('CarDD test split · 374 images')
     st.caption('Mean per-image scores at threshold 0.50. The highest validation IoU selected each checkpoint.')
-    df=pd.read_csv(ROOT/'test_summary.csv',index_col=0)
+    df=pd.read_csv(ROOT/'results/metrics/test_summary.csv',index_col=0)
     st.dataframe(df.style.format({k:'{:.2%}' for k in df.columns}),width='stretch')
-    st.image(str(ROOT/'area_analysis.png'),width=800)
+    st.image(str(ROOT/'results/figures/area_analysis.png'),width=800)
     st.caption('Exploratory groups use the union of all annotated damage pixels divided by image area. Coverage depends on camera framing.')
     st.caption('The test split was inspected during the initial A–C study. D–F are follow-up experiments.')
     k=st.radio('Training history',list(labels),format_func=labels.get,horizontal=True)
-    h=pd.read_csv(ROOT/f'{k}_history.csv',index_col='epoch')
+    h=pd.read_csv(ROOT/'results/histories'/f'{k}_history.csv',index_col='epoch')
     a,b=st.columns(2)
     a.line_chart(h[['train_loss','val_loss']])
     b.line_chart(h[['val_iou','boundary_f1']])

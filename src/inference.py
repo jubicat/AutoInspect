@@ -4,9 +4,9 @@ from pathlib import Path
 import cv2
 import torch
 import numpy as np
-from model import AutoInspect
+from .model import AutoInspect
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[1]
 torch.set_num_threads(min(4,torch.get_num_threads()))
 def load_model(key):
     net=AutoInspect(auxiliary=key=='F')
